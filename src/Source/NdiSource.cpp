@@ -56,11 +56,12 @@ void NdiSource::setNdiName(const std::string &name)
         // keep the source in the session, showing black, until NDI is installed
         Log::Warning("Cannot receive NDI source '%s': the NDI plugin of GStreamer is not installed.",
                      ndi_name_.c_str());
-        description = "videotestsrc pattern=black is-live=true ! video/x-raw, width=640, height=360 ! videoconvert";
+        description = "videotestsrc pattern=black is-live=true ! videoconvert ! videoscale";
     }
 
-    // open gstreamer
-    stream_->open(description);
+    // open gstreamer, with a fixed landscape size (no discovery of the size:
+    // the frames received are scaled to fit, see NdiToolkit::receive_pipeline)
+    stream_->open(description, NDI_SOURCE_WIDTH, NDI_SOURCE_HEIGHT);
     stream_->play(true);
 
     // delete and reset render buffer to enforce re-init of StreamSource

@@ -3,6 +3,12 @@
 
 #include "StreamSource.h"
 
+// NDI sources are always given in landscape Full HD: any resolution or
+// orientation received (e.g. a phone in portrait, 1080x1920) is scaled
+// to fit in this size, centered with black borders
+#define NDI_SOURCE_WIDTH 1920
+#define NDI_SOURCE_HEIGHT 1080
+
 /**
  * @brief The NdiSource class receives the video of an NDI® source
  * of the local network (e.g. NDI|HX Camera on a phone, OBS, vMix),

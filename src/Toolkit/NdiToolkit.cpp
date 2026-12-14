@@ -136,11 +136,14 @@ std::string NdiToolkit::receive_pipeline(const std::string &ndi_name)
     // sources are decoded by the runtime); decodebin also handles the compressed
     // formats (SpeedHQ, H264, H265) given with the NDI Advanced SDK.
     // The audio pad of the demuxer is not linked (ignored).
-    // The size of the frames is fixed when the source opens (first frame), but NDI
-    // senders change it while running (NDI|HX Camera starts at a lower resolution,
-    // phones rotate): videoscale adapts any new size to the size of the source
-    // (keeping the aspect ratio, with borders), instead of failing (not-negotiated).
+    // The size of the source is fixed (landscape 1920x1080, see NdiSource), but
+    // NDI senders change the size of frames while running (NDI|HX Camera starts
+    // at a lower resolution, phones rotate): videoscale fits any size in the
+    // source, keeping the aspect ratio with black borders (portrait is centered);
+    // square pixels are required, otherwise videoscale stretches the image
+    // by changing the pixel aspect ratio (ignored by vimix) instead of borders.
     return std::string("ndisrc ndi-name=\"") + sanitize_name(ndi_name) +
            "\" ! ndisrcdemux name=ndidemux ndidemux.video ! queue max-size-time=200000000 leaky=downstream"
-           " ! decodebin ! videoconvert ! videoscale add-borders=true";
+           " ! decodebin ! videoconvert ! videoscale add-borders=true"
+           " ! capsfilter caps=\"video/x-raw, pixel-aspect-ratio=1/1\"";
 }
