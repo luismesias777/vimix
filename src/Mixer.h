@@ -67,6 +67,7 @@ public:
     Source * createSourceScreen (const std::string &namedevice);
     Source * createSourceNetwork(const std::string &nameconnection);
     Source * createSourceSrt    (const std::string &ip, const std::string &port);
+    Source * createSourceNdi    (const std::string &ndi_name);
     Source * createSourceText   (const std::string &contents, glm::ivec2 res);
     Source * createSourceShader (glm::ivec2 res);
     Source * createSourceShaderFile (const std::string &path, glm::ivec2 res);

@@ -23,6 +23,7 @@ public:
     void ToggleRecordPause();
 
     void ToggleVideoBroadcast();
+    void ToggleNdiBroadcast();
     void ToggleSharedMemory();
     bool ToggleLoopbackCamera();
 

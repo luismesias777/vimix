@@ -44,6 +44,7 @@
 #include "Source/ScreenCaptureSource.h"
 #include "Source/NetworkSource.h"
 #include "Source/SrtReceiverSource.h"
+#include "Source/NdiSource.h"
 #include "Source/TextSource.h"
 #include "Source/ShaderSource.h"
 #include "Session.h"
@@ -510,6 +511,46 @@ void InfoVisitor::visit (SrtReceiverSource& s)
             }
             else {
                 oss << "SRT Receiver " << s.uri() << std::endl;
+                oss << "Connecting...";
+            }
+        }
+    }
+    else
+        oss << "Undefined";
+
+    information_ = oss.str();
+    current_id_ = s.id();
+}
+
+void InfoVisitor::visit (NdiSource& s)
+{
+    if (known(s.id()))
+        return;
+
+    std::ostringstream oss;
+
+    Stream *stm = s.stream();
+    if (stm) {
+        if (stm->failed()) {
+            oss << "NDI " << s.ndiName() << std::endl << stm->log();
+        }
+        else if (stm->isOpen()) {
+            if (brief_) {
+                oss << "NDI, " << stm->width() << " x " << stm->height() << std::endl;
+                oss << s.ndiName() << std::endl;
+            }
+            else {
+                oss << "NDI Receiver " << s.ndiName() << std::endl;
+                oss << stm->width() << " x " << stm->height();
+            }
+        }
+        else {
+            if (brief_) {
+                oss << "Connecting..." << std::endl;
+                oss << s.ndiName() << std::endl;
+            }
+            else {
+                oss << "NDI Receiver " << s.ndiName() << std::endl;
                 oss << "Connecting...";
             }
         }

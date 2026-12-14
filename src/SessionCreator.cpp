@@ -43,6 +43,7 @@
 #include "Source/ScreenCaptureSource.h"
 #include "Source/NetworkSource.h"
 #include "Source/SrtReceiverSource.h"
+#include "Source/NdiSource.h"
 #include "Source/MultiFileSource.h"
 #include "Source/TextSource.h"
 #include "Source/RenderSource.h"
@@ -430,6 +431,8 @@ Source *SessionLoader::newSource(const std::string &type, uint64_t id)
         load_source = new GenericStreamSource(id);
     else if ( type == SOURCE_TYPE_SRT_RECEIVER)
         load_source = new SrtReceiverSource(id);
+    else if ( type == SOURCE_TYPE_NDI)
+        load_source = new NdiSource(id);
     else if ( type == SOURCE_TYPE_TEXT)
         load_source = new TextSource(id);
     else if ( type == SOURCE_TYPE_SHADER)
@@ -838,6 +841,9 @@ Source *SessionLoader::createSource(tinyxml2::XMLElement *sourceNode, Mode mode)
             }
             else if ( std::string(pType) == SOURCE_TYPE_SRT_RECEIVER) {
                 load_source = new SrtReceiverSource(id__);
+            }
+            else if ( std::string(pType) == SOURCE_TYPE_NDI) {
+                load_source = new NdiSource(id__);
             }
             else if ( std::string(pType) == SOURCE_TYPE_TEXT) {
                 load_source = new TextSource(id__);
@@ -1752,6 +1758,16 @@ void SessionLoader::visit (SrtReceiverSource& s)
         const char * textport = port->GetText();
         if (textip && textport)
             s.setConnection(textip, textport);
+    }
+}
+
+void SessionLoader::visit (NdiSource& s)
+{
+    XMLElement* name = xmlCurrent_->FirstChildElement("ndiname");
+    if (name) {
+        const char * textname = name->GetText();
+        if (textname)
+            s.setNdiName(textname);
     }
 }
 

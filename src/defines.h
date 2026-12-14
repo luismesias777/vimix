@@ -144,6 +144,7 @@
 #define SOURCE_TYPE_MULTI_FILE "MultiFileSource"
 #define SOURCE_TYPE_GENERIC_STREAM "GenericStreamSource"
 #define SOURCE_TYPE_SRT_RECEIVER "SrtReceiverSource"
+#define SOURCE_TYPE_NDI "NdiSource"
 #define SOURCE_TYPE_CANVAS "CanvasSource"
 #define SOURCE_TYPE_CANVAS_SURFACE "CanvasSurface"
 #define SOURCE_TYPE_DRAFT "DraftSource"

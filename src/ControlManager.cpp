@@ -48,6 +48,7 @@
 #include "Source/ScreenCaptureSource.h"
 #include "Source/NetworkSource.h"
 #include "Source/SrtReceiverSource.h"
+#include "Source/NdiSource.h"
 #include "Source/MultiFileSource.h"
 #include "Source/PatternSource.h"
 #include "Source/SessionSource.h"
@@ -1588,6 +1589,8 @@ static int sourceType(Source *s)
         return 23;
     if (dynamic_cast<SrtReceiverSource *>(s))
         return 24;
+    if (dynamic_cast<NdiSource *>(s))
+        return 28;
     if (dynamic_cast<PatternSource *>(s))
         return 26;
     if (dynamic_cast<TextSource *>(s))

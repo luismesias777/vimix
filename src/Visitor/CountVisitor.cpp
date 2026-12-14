@@ -28,6 +28,7 @@
 #include "Source/DeviceSource.h"
 #include "Source/NetworkSource.h"
 #include "Source/SrtReceiverSource.h"
+#include "Source/NdiSource.h"
 #include "Source/MultiFileSource.h"
 #include "Session.h"
 
@@ -147,6 +148,13 @@ void CountVisitor::visit (GenericStreamSource& s)
 }
 
 void CountVisitor::visit (SrtReceiverSource& s)
+{
+    ++num_source_;
+    if (s.playable())
+        ++num_playable_;
+}
+
+void CountVisitor::visit (NdiSource& s)
 {
     ++num_source_;
     if (s.playable())

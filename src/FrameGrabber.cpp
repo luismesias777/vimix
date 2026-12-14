@@ -150,6 +150,9 @@ std::string FrameGrabber::info(bool extended) const
         case GRABBER_GPU :
         typestring = "GPU optimized file Recorder";
             break;
+        case GRABBER_NDI :
+        typestring = "NDI Output";
+            break;
         default:
         typestring = "Generic frame grabber";
             break;

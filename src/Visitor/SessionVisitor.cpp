@@ -42,6 +42,7 @@ using namespace tinyxml2;
 #include "Source/ScreenCaptureSource.h"
 #include "Source/NetworkSource.h"
 #include "Source/SrtReceiverSource.h"
+#include "Source/NdiSource.h"
 #include "Source/MultiFileSource.h"
 #include "Source/TextSource.h"
 #include "ImageShader.h"
@@ -1058,6 +1059,14 @@ void SessionVisitor::visit (SrtReceiverSource& s)
     XMLText *porttext = xmlDoc_->NewText( s.port().c_str() );
     port->InsertEndChild( porttext );
     xmlCurrent_->InsertEndChild(port);
+}
+
+void SessionVisitor::visit (NdiSource& s)
+{
+    XMLElement *name = xmlDoc_->NewElement("ndiname");
+    XMLText *nametext = xmlDoc_->NewText( s.ndiName().c_str() );
+    name->InsertEndChild( nametext );
+    xmlCurrent_->InsertEndChild(name);
 }
 
 

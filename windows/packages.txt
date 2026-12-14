@@ -16,6 +16,8 @@ gst-plugins-good
 gst-plugins-bad
 gst-plugins-ugly
 gst-libav
+# NDI plugin (ndisrc, ndisink), and the other GStreamer plugins written in Rust
+gst-plugins-rs
 glfw
 icu
 libpng

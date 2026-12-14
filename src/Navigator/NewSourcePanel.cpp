@@ -30,6 +30,7 @@
 #include "Settings.h"
 #include "Log.h"
 #include "Mixer.h"
+#include "Toolkit/NdiToolkit.h"
 #include "Player/MediaPlayer.h"
 #include "Player/SplitMediaPlayer.h"
 #include "Transcoder.h"
@@ -773,6 +774,8 @@ void NewSourcePanel::Render(Navigator *navigator, const ImVec2 &iconsize)
                 current_connection = "Screen capture";
             else if (custom_type == 2)
                 current_connection = "SRT Broadcast";
+            else if (custom_type == 4)
+                current_connection = "NDI";
             else if (custom_type == 3) {
                 current_connection = "Device";
                 if (new_source_preview_.filled())
@@ -800,6 +803,14 @@ void NewSourcePanel::Render(Navigator *navigator, const ImVec2 &iconsize)
                 if ( ImGuiToolkit::SelectableIcon(ICON_VI_SOURCE_SRT, "SRT Broadcast", false) ) {
                     custom_type = 2;
                     new_source_preview_.setSource();
+                }
+
+                // 3b. Network NDI (phones with NDI|HX Camera, OBS, vMix, ...)
+                if ( NdiToolkit::receive_available() &&
+                     ImGuiToolkit::SelectableIcon(ICON_VI_SOURCE_NETWORK, "NDI", false) ) {
+                    custom_type = 4;
+                    new_source_preview_.setSource();
+                    NdiToolkit::start_discovery();
                 }
 
                 // 4. Devices
@@ -831,6 +842,7 @@ void NewSourcePanel::Render(Navigator *navigator, const ImVec2 &iconsize)
                                       ICON_FA_CARET_RIGHT " Vimix display loopback\n"
                                       ICON_FA_CARET_RIGHT " Screen capture\n"
                                       ICON_FA_CARET_RIGHT " Network SRT broadcast.\n"
+                                      ICON_FA_CARET_RIGHT " NDI sources in local network\n"
                                       ICON_FA_CARET_RIGHT " Webcams or frame grabbers\n"
                                       ICON_FA_CARET_RIGHT " Peer-to-peer in local network");
             ImGui::SameLine();
@@ -916,6 +928,43 @@ void NewSourcePanel::Render(Navigator *navigator, const ImVec2 &iconsize)
                 }
 
                 ImGui::PopStyleColor(3);
+            }
+
+            if (custom_type==4) {
+
+                static std::string ndi_name_;
+                std::vector<std::string> found = NdiToolkit::sources();
+
+                // list of NDI sources discovered in the network
+                ImGui::SetNextItemWidth(IMGUI_RIGHT_ALIGN);
+                std::string label = found.empty() ? std::string("Searching...") : std::string("Select");
+                if (new_source_preview_.filled())
+                    label = new_source_preview_.label();
+                if (ImGui::BeginCombo("##NDIsources", label.c_str(), ImGuiComboFlags_HeightLarge)) {
+                    for (const auto &n : found) {
+                        if (ImGui::Selectable( n.c_str() )) {
+                            ndi_name_ = n;
+                            new_source_preview_.setSource( Mixer::manager().createSourceNdi(ndi_name_), ndi_name_);
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::SameLine(0, IMGUI_SAME_LINE);
+                ImGui::Text("Source");
+                if (ImGui::IsItemHovered())
+                    ImGuiToolkit::ToolTip("NDI sources visible in the local network\n"
+                                          "(e.g. phones with NDI|HX Camera, OBS, vMix).\n"
+                                          "Requires the NDI Runtime (ndi.video/tools).");
+
+                // manual entry of an NDI name, e.g. a source in another subnet
+                ImGui::SetNextItemWidth(IMGUI_RIGHT_ALIGN);
+                ImGuiToolkit::InputText("##NDIname", &ndi_name_);
+                ImGui::SameLine(0, IMGUI_SAME_LINE);
+                ImGui::Text("Name");
+
+                bool valid_ = !ndi_name_.empty();
+                if ( ImGui::Button("Connect", ImVec2(IMGUI_RIGHT_ALIGN, 0)) && valid_ )
+                    new_source_preview_.setSource( Mixer::manager().createSourceNdi(ndi_name_), ndi_name_);
             }
 
             if (custom_type==1) {

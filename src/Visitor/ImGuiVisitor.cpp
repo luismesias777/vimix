@@ -56,6 +56,7 @@
 #include "Source/ScreenCaptureSource.h"
 #include "Source/NetworkSource.h"
 #include "Source/SrtReceiverSource.h"
+#include "Source/NdiSource.h"
 #include "Source/MultiFileSource.h"
 #include "Source/TextSource.h"
 #include "Source/ShaderSource.h"
@@ -1301,6 +1302,8 @@ void ImGuiVisitor::visit (DraftSource& s)
         visit(*src);
     else if ( SrtReceiverSource *src = dynamic_cast<SrtReceiverSource *>(o) )
         visit(*src);
+    else if ( NdiSource *src = dynamic_cast<NdiSource *>(o) )
+        visit(*src);
     else if ( TextSource *src = dynamic_cast<TextSource *>(o) )
         visit(*src);
 
@@ -2257,6 +2260,47 @@ void ImGuiVisitor::visit (GenericStreamSource& s)
 
 
 void ImGuiVisitor::visit (SrtReceiverSource& s)
+{
+    if ( !Settings::application.pannel_source[1] )
+        return;
+
+    ImVec2 top = ImGui::GetCursorPos();
+    top.x = 0.5f * ImGui::GetFrameHeight() + ImGui::GetContentRegionAvail().x IMGUI_RIGHT_ALIGN;
+
+    // network info
+    ImGui::PushTextWrapPos(ImGui::GetCursorPos().x + ImGui::GetContentRegionAvail().x IMGUI_RIGHT_ALIGN);
+    s.accept(info);
+    ImGuiToolkit::PushFont(ImGuiToolkit::FONT_ITALIC);
+    ImGui::Text("%s", info.str().c_str());
+    ImGui::PopFont();
+    ImGui::PopTextWrapPos();
+    ImGui::Spacing();
+
+    ImVec2 botom = ImGui::GetCursorPos();
+
+    if ( !s.failed() ) {
+        // icon (>) to open player
+        if ( s.stream()->isOpen() ) {
+            ImGui::SetCursorPos(top);
+            if (s.playing()) {
+                if (ImGuiToolkit::IconButton(ICON_FA_PAUSE_CIRCLE, "Pause") )
+                    s.play(false);
+            } else {
+                if (ImGuiToolkit::IconButton(ICON_FA_PLAY_CIRCLE, "Play") )
+                    s.play(true);
+            }
+        }
+        else
+            info.reset();
+    }
+    else
+        info.reset();
+
+    ImGui::SetCursorPos(botom);
+
+}
+
+void ImGuiVisitor::visit (NdiSource& s)
 {
     if ( !Settings::application.pannel_source[1] )
         return;

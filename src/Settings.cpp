@@ -214,6 +214,7 @@ void Settings::terminate(uint64_t runtime, const std::string &filename)
     applicationNode->SetAttribute("loopback_camera", application.loopback_camera);
     applicationNode->SetAttribute("shm_socket_path", application.shm_socket_path.c_str());
     applicationNode->SetAttribute("shm_method", application.shm_method);
+    applicationNode->SetAttribute("ndi_output_name", application.ndi_output_name.c_str());
     applicationNode->SetAttribute("accept_audio", application.accept_audio);
     applicationNode->SetAttribute("media_keys", application.media_keys);
     applicationNode->SetAttribute("automatons_disabled", application.automatons_disabled);
@@ -704,6 +705,9 @@ void Settings::init(const std::string &filename)
             const char *tmpstr = applicationNode->Attribute("shm_socket_path");
             if (tmpstr)
                 application.shm_socket_path = std::string(tmpstr);
+            tmpstr = applicationNode->Attribute("ndi_output_name");
+            if (tmpstr && tmpstr[0] != '\0')
+                application.ndi_output_name = std::string(tmpstr);
         }
 
         // Widgets

@@ -43,6 +43,7 @@ public:
     virtual void visit (class StreamSource&) {}
     virtual void visit (class NetworkSource&) {}
     virtual void visit (class SrtReceiverSource&) {}
+    virtual void visit (class NdiSource&) {}
     virtual void visit (class GenericStreamSource&) {}
     virtual void visit (class DeviceSource&) {}
     virtual void visit (class ScreenCaptureSource&) {}

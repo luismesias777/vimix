@@ -43,6 +43,7 @@ public:
         GRABBER_SHM = 5,
         GRABBER_LOOPBACK = 6,
         GRABBER_GPU = 7,
+        GRABBER_NDI = 8,
         GRABBER_INVALID
     } Type;
     virtual Type type () const { return GRABBER_GENERIC; }

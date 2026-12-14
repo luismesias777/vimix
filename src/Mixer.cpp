@@ -55,6 +55,7 @@
 #include "Source/NetworkSource.h"
 #include "Source/ShaderSource.h"
 #include "Source/SrtReceiverSource.h"
+#include "Source/NdiSource.h"
 #include "Source/SourceCallback.h"
 #include "Source/CanvasSource.h"
 
@@ -542,6 +543,18 @@ Source * Mixer::createSourceSrt(const std::string &ip, const std::string &port)
 
     // propose a new name based on address
     s->setName(s->uri());
+
+    return s;
+}
+
+Source * Mixer::createSourceNdi(const std::string &ndi_name)
+{
+    // ready to create a source
+    NdiSource *s = new NdiSource;
+    s->setNdiName(ndi_name);
+
+    // propose a new name based on the NDI name
+    s->setName(s->ndiName());
 
     return s;
 }

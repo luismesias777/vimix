@@ -36,6 +36,7 @@
 #include "ControlManager.h"
 #include "RenderingManager.h"
 #include "VideoBroadcast.h"
+#include "NdiBroadcast.h"
 #include "ShmdataBroadcast.h"
 #include "Toolkit/BaseToolkit.h"
 #include "Toolkit/SystemToolkit.h"
@@ -310,6 +311,25 @@ void SettingsPanel::Render()
             ImGui::SameLine(0, IMGUI_SAME_LINE);
             if (ImGuiToolkit::TextButton("SRT Port"))
                 Settings::application.broadcast_port = 7070;
+        }
+
+        if (NdiBroadcast::available()) {
+            ImGuiToolkit::Indication("NDI Output\n\n"
+                                     "vimix appears in the local network as the NDI source\n"
+                                     "'COMPUTER (name)', for OBS, vMix, NDI Studio Monitor...\n\n"
+                                     "Requires the NDI Runtime (ndi.video/tools).", ICON_FA_BROADCAST_TOWER);
+            ImGui::SameLine(0);
+            ImGui::SetCursorPosX(align_x);
+            ImGui::SetNextItemWidth(IMGUI_RIGHT_ALIGN);
+            static char bufndi[64] = "";
+            if (!ImGui::IsAnyItemActive() || bufndi[0] == '\0')
+                snprintf(bufndi, 64, "%s", Settings::application.ndi_output_name.c_str());
+            ImGui::InputTextWithHint("##NDI name", NDI_DEFAULT_NAME, bufndi, 63);
+            if (ImGui::IsItemDeactivatedAfterEdit())
+                Settings::application.ndi_output_name = bufndi[0] != '\0' ? bufndi : NDI_DEFAULT_NAME;
+            ImGui::SameLine(0, IMGUI_SAME_LINE);
+            if (ImGuiToolkit::TextButton("NDI name"))
+                Settings::application.ndi_output_name = NDI_DEFAULT_NAME;
         }
 
         if (ShmdataBroadcast::available()) {

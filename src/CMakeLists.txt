@@ -59,6 +59,7 @@ set(VMIX_SRCS
     UserInterfaceManager.cpp
     Annotations.cpp
     VideoBroadcast.cpp
+    NdiBroadcast.cpp
     MultiFileRifeEncoder.cpp
     
     # Automaton/ folder
@@ -105,6 +106,7 @@ set(VMIX_SRCS
     Source/SourceCallback.cpp
     Source/SourceList.cpp
     Source/SrtReceiverSource.cpp
+    Source/NdiSource.cpp
     Source/StreamSource.cpp
     Source/TextSource.cpp
     Source/CanvasSource.cpp
@@ -117,6 +119,7 @@ set(VMIX_SRCS
     Toolkit/ImGuiToolkit.cpp
     Toolkit/NcnnToolkit.cpp
     Toolkit/NetworkToolkit.cpp
+    Toolkit/NdiToolkit.cpp
     Toolkit/OnnxToolkit.cpp
     Toolkit/SystemToolkit.cpp
     Toolkit/tinyxml2Toolkit.cpp

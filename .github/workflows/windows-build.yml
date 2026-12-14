@@ -40,11 +40,19 @@ jobs:
           path: |
             .win-toolchain/*.sfx.exe
             .win-toolchain/pkgcache
-          key: win-toolchain-${{ hashFiles('windows/packages.lock', 'windows/build.ps1') }}
+          key: win-toolchain-${{ hashFiles('windows/packages.txt', 'windows/build.ps1') }}
 
+      # Not -Locked: windows/packages.lock does not list gst-plugins-rs (NDI) yet,
+      # so the latest MSYS2 packages are installed; the build records the exact
+      # versions used in windows/packages.lock (uploaded below)
       - name: Build and package
         shell: pwsh
-        run: windows/build.ps1 -Locked
+        run: windows/build.ps1
+
+      - name: Check NDI plugin is packaged
+        shell: pwsh
+        run: |
+          if (-not (Test-Path dist/lib/gstreamer-1.0/libgstndi.dll)) { throw "libgstndi.dll missing from the package" }
 
       - name: Check vimix starts
         shell: pwsh
@@ -56,3 +64,8 @@ jobs:
         with:
           name: vimix-windows-x86_64
           path: dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-lock
+          path: windows/packages.lock

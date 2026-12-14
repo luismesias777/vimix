@@ -46,6 +46,7 @@
 #include "Streamer.h"
 #include "Loopback.h"
 #include "VideoBroadcast.h"
+#include "NdiBroadcast.h"
 #include "ShmdataBroadcast.h"
 #include "FrameGrabbing.h"
 #include "GPUVideoRecorder.h"
@@ -165,6 +166,17 @@ void OutputPreviewWindow::ToggleVideoBroadcast()
     }
 }
 
+void OutputPreviewWindow::ToggleNdiBroadcast()
+{
+    if (Outputs::manager().enabled( FrameGrabber::GRABBER_NDI ) )
+        Outputs::manager().stop( FrameGrabber::GRABBER_NDI );
+    else {
+        if (Settings::application.ndi_output_name.empty())
+            Settings::application.ndi_output_name = NDI_DEFAULT_NAME;
+        Outputs::manager().start( new NdiBroadcast(Settings::application.ndi_output_name));
+    }
+}
+
 void OutputPreviewWindow::ToggleSharedMemory()
 {
     if (Outputs::manager().enabled( FrameGrabber::GRABBER_SHM ) )
@@ -266,7 +278,7 @@ void OutputPreviewWindow::Render()
                     FrameGrabber::GRABBER_BROADCAST,
                     FrameGrabber::GRABBER_SHM,
                     FrameGrabber::GRABBER_LOOPBACK
-                );
+                ) || Outputs::manager().enabled( FrameGrabber::GRABBER_NDI );
 
                 if (ImGui::MenuItem(ICON_FA_EXPAND "   Full Mix Output", nullptr, Settings::application.widget.preview_output == -1, !busy))
                     Settings::application.widget.preview_output = -1;
@@ -440,6 +452,12 @@ void OutputPreviewWindow::Render()
                         ToggleVideoBroadcast();
                 }
 
+                // NDI output menu
+                if (NdiBroadcast::available()) {
+                    if ( ImGui::MenuItem( ICON_FA_BROADCAST_TOWER "  NDI Output", NULL, Outputs::manager().enabled( FrameGrabber::GRABBER_NDI ) ) )
+                        ToggleNdiBroadcast();
+                }
+
                 // Shared Memory menu
                 if (ShmdataBroadcast::available()) {
                     if ( ImGui::MenuItem( ICON_FA_MEMORY "  SHM Shared Memory", NULL, Outputs::manager().enabled( FrameGrabber::GRABBER_SHM ) ) )
@@ -458,7 +476,8 @@ void OutputPreviewWindow::Render()
                 if (ls.size()>0 || Outputs::manager().enabled(
                         FrameGrabber::GRABBER_BROADCAST,
                         FrameGrabber::GRABBER_SHM,
-                        FrameGrabber::GRABBER_LOOPBACK )) {
+                        FrameGrabber::GRABBER_LOOPBACK ) ||
+                        Outputs::manager().enabled( FrameGrabber::GRABBER_NDI )) {
                     ImGui::Separator();
                     ImGui::MenuItem("Active streams:", nullptr, false, false);
 
@@ -477,6 +496,10 @@ void OutputPreviewWindow::Render()
                             ImGui::SetClipboardText(moreinfo.c_str());
                         ImGui::SetCursorPos(draw_pos);
                     }
+
+                    // NDI output description
+                    if (Outputs::manager().enabled( FrameGrabber::GRABBER_NDI ))
+                        ImGui::Text(" %s ", Outputs::manager().info(false, FrameGrabber::GRABBER_NDI ).c_str());
 
                     // Shared memory broadcast description
                     if (Outputs::manager().enabled( FrameGrabber::GRABBER_SHM )) {
@@ -689,6 +712,18 @@ void OutputPreviewWindow::Render()
             else
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(IMGUI_COLOR_BROADCAST, 0.4f));
             ImGui::Text(ICON_FA_GLOBE);
+            ImGui::PopStyleColor(1);
+            vertical += 2.f * r;
+        }
+        // NDI output indicator
+        if (Outputs::manager().enabled( FrameGrabber::GRABBER_NDI ))
+        {
+            ImGui::SetCursorScreenPos(ImVec2(draw_pos.x + areasize.x - 2.5f * r, draw_pos.y + vertical));
+            if (Outputs::manager().busy( FrameGrabber::GRABBER_NDI ))
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(IMGUI_COLOR_BROADCAST, 0.8f));
+            else
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(IMGUI_COLOR_BROADCAST, 0.4f));
+            ImGui::Text(ICON_FA_BROADCAST_TOWER);
             ImGui::PopStyleColor(1);
             vertical += 2.f * r;
         }

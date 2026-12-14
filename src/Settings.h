@@ -356,6 +356,7 @@ struct Application
     int loopback_camera;
     int shm_method;
     std::string shm_socket_path;
+    std::string ndi_output_name;
 
     // audio
     bool accept_audio;
@@ -455,6 +456,7 @@ struct Application
         loopback_camera = 0;
         shm_method = 0;
         shm_socket_path = "";
+        ndi_output_name = "vimix";
         pannel_main_mode = 0;
         pannel_list_all_viewspaces = true;
         pannel_playlist_mode = 0;
