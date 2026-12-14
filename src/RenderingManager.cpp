@@ -165,6 +165,39 @@ bool Rendering::init()
     //
     // Gstreamer setup
     //
+#ifdef WIN32
+    // Portable Windows package (see windows/package.sh):
+    //   bin\vimix.exe and all DLLs, lib\gstreamer-1.0\ plugins,
+    //   libexec\gstreamer-1.0\gst-plugin-scanner.exe
+    // GStreamer must use only its own copy, whatever else is installed:
+    // - bin\ is put first in PATH, so that the plugin scanner (another
+    //   process, in libexec\) and the plugins find the DLLs of the package
+    // - plugins and scanner are given explicitly, and the registry is kept
+    //   in the settings folder of vimix (not shared with another GStreamer)
+    {
+        std::string bindir = SystemToolkit::executable_directory();
+        if (!bindir.empty()) {
+            std::string root = bindir + "..\\";
+            const gchar *p = g_getenv("PATH");
+            std::string path = bindir + (p ? std::string(";") + p : std::string());
+            g_setenv ("PATH", path.c_str(), TRUE);
+
+            std::string scanner = root + "libexec\\gstreamer-1.0\\gst-plugin-scanner.exe";
+            if ( SystemToolkit::file_exists(scanner) )
+                g_setenv ("GST_PLUGIN_SCANNER_1_0", scanner.c_str(), TRUE);
+
+            std::string plugins = root + "lib\\gstreamer-1.0";
+            if ( SystemToolkit::file_exists(plugins) ) {
+                g_setenv ("GST_PLUGIN_SYSTEM_PATH_1_0", plugins.c_str(), TRUE);
+                g_unsetenv ("GST_PLUGIN_PATH_1_0");
+                g_unsetenv ("GST_PLUGIN_PATH");
+            }
+
+            std::string registry = SystemToolkit::full_filename(SystemToolkit::settings_path(), "gst-registry.bin");
+            g_setenv ("GST_REGISTRY_1_0", registry.c_str(), TRUE);
+        }
+    }
+#endif
     std::string plugins_scanner = SystemToolkit::cwd_path() + "gst-plugin-scanner" ;
     if ( SystemToolkit::file_exists(plugins_scanner)) {
         Log::Info("Found Gstreamer scanner %s", plugins_scanner.c_str());

@@ -1,9 +1,13 @@
 name: Windows build
 
-# Build the portable Windows package with the same script and the same
-# locked package versions as a local build (see windows/build.ps1)
+# Build vimix for Windows (with NDI) with the locked MSYS2 package versions
+# (windows/packages.lock, see windows/build.ps1), check that GStreamer and its
+# NDI plugin load from the package, make the installer and publish it as a
+# GitHub release ("Releases" > latest > vimix-setup-*.exe).
 on:
   push:
+    branches:
+      - ndi-windows
     paths:
       - 'src/**'
       - 'rsc/**'
@@ -15,13 +19,12 @@ on:
   pull_request:
     paths:
       - 'src/**'
-      - 'rsc/**'
-      - 'ext/**'
       - 'windows/**'
-      - 'CMakeLists.txt'
-      - '.gitmodules'
       - '.github/workflows/windows-build.yml'
   workflow_dispatch:
+
+permissions:
+  contents: write   # to publish the release
 
 jobs:
   build:
@@ -32,7 +35,20 @@ jobs:
           submodules: recursive
           fetch-depth: 0   # version is read from git tags
 
-      # cache the downloads only (MSYS2 base and locked packages, ~400 MB):
+      # the release tags of this workflow (ndi-win-N) are not vimix versions:
+      # remove them locally so that 'git describe' gives the vimix version
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          git tag -l "ndi-win-*" | ForEach-Object { git tag -d $_ | Out-Null }
+          $v = (git describe --tags --abbrev=0 2>$null)
+          if (-not $v) { $v = "0.0.0" }
+          $v = "$v-ndi.${{ github.run_number }}"
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "vimix $v"
+
+      # cache the downloads only (MSYS2 base and locked packages):
       # the installed toolchain is 3 GB of small files, slow to restore
       - name: Cache toolchain downloads
         uses: actions/cache@v4
@@ -40,19 +56,11 @@ jobs:
           path: |
             .win-toolchain/*.sfx.exe
             .win-toolchain/pkgcache
-          key: win-toolchain-${{ hashFiles('windows/packages.txt', 'windows/build.ps1') }}
+          key: win-toolchain-${{ hashFiles('windows/packages.lock', 'windows/build.ps1') }}
 
-      # Not -Locked: windows/packages.lock does not list gst-plugins-rs (NDI) yet,
-      # so the latest MSYS2 packages are installed; the build records the exact
-      # versions used in windows/packages.lock (uploaded below)
       - name: Build and package
         shell: pwsh
-        run: windows/build.ps1
-
-      - name: Check NDI plugin is packaged
-        shell: pwsh
-        run: |
-          if (-not (Test-Path dist/lib/gstreamer-1.0/libgstndi.dll)) { throw "libgstndi.dll missing from the package" }
+        run: windows/build.ps1 -Locked
 
       - name: Check vimix starts
         shell: pwsh
@@ -60,12 +68,58 @@ jobs:
           $p = Start-Process dist/bin/vimix.exe -ArgumentList '--version' -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "vimix --version failed ($($p.ExitCode))" }
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: vimix-windows-x86_64
-          path: dist/
+      # Run gst-inspect from inside the package, with the same environment that
+      # vimix sets at start (src/RenderingManager.cpp) and a minimal PATH, as on a
+      # computer where nothing else is installed: the plugin scanner and the
+      # plugins must find all their DLLs in the package.
+      - name: Check GStreamer and NDI plugins load from the package
+        shell: pwsh
+        run: |
+          $dist = (Resolve-Path dist).Path
+          Copy-Item .win-toolchain/msys64/ucrt64/bin/gst-inspect-1.0.exe "$dist/bin/"
+          try {
+            $env:PATH = "$dist\bin;C:\Windows\system32;C:\Windows"
+            $env:GST_PLUGIN_SCANNER_1_0 = "$dist\libexec\gstreamer-1.0\gst-plugin-scanner.exe"
+            $env:GST_PLUGIN_SYSTEM_PATH_1_0 = "$dist\lib\gstreamer-1.0"
+            $env:GST_REGISTRY_1_0 = "$env:RUNNER_TEMP\gst-registry.bin"
+            Remove-Item Env:GST_PLUGIN_PATH -ErrorAction SilentlyContinue
+            foreach ($e in 'ndisrc','ndisrcdemux','ndisink','videoconvert','videoscale','decodebin','appsrc','appsink','avdec_h264') {
+              & "$dist/bin/gst-inspect-1.0.exe" --exists $e
+              if ($LASTEXITCODE -ne 0) { throw "GStreamer element '$e' does not load from the package" }
+              Write-Host "OK $e"
+            }
+          }
+          finally { Remove-Item "$dist/bin/gst-inspect-1.0.exe" }
+
+      - name: Make installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc /Qp "/DAppVersion=${{ steps.version.outputs.version }}" "/DDistDir=$PWD\dist" "/DOutputDir=$PWD\installer" windows\vimix.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          Get-ChildItem installer
 
       - uses: actions/upload-artifact@v4
         with:
-          name: packages-lock
-          path: windows/packages.lock
+          name: vimix-setup
+          path: installer/*.exe
+
+      - name: Publish release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ndi-win-${{ github.run_number }}
+          name: vimix ${{ steps.version.outputs.version }} (Windows, NDI)
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: installer/*.exe
+          body: |
+            Instalador de vimix para Windows 10/11 (64 bits) con NDI.
+
+            1. Descargar `vimix-setup-*.exe` (abajo, en Assets) y ejecutarlo.
+            2. Para NDI, instalar NDI Tools (gratis): https://ndi.video/tools/
+            3. Abrir vimix desde el menú Inicio.
+
+            NDI: Nueva fuente > Input devices & streams > NDI (recibir),
+            ventana Output > Stream > NDI Output (enviar).
